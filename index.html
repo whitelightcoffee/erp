@@ -716,8 +716,8 @@ const CATALOG={
     {n:'司康',u:'個',d:10,st:5},
   ],
   '烘豆室':[
-    {n:'SOE 中焙（義式出杯豆）',u:'鍋',d:1,st:0.5,h:'1鍋＝生豆6000g≈熟豆5130g'},
-    {n:'SOE 淺焙（曙光）',u:'鍋',d:1,st:0.5,h:'1鍋＝生豆5000g≈熟豆4360g'},
+    {n:'SOE 中焙（義式出杯豆）',u:'鍋',d:1,st:1,h:'1鍋＝生豆6000g≈熟豆5130g'},
+    {n:'SOE 淺焙（曙光）',u:'鍋',d:1,st:1,h:'1鍋＝生豆5000g≈熟豆4360g'},
     {n:'上架豆 中焙',u:'包',d:6,st:1},
     {n:'上架豆 淺焙',u:'包',d:3,st:1,spec:'哪幾款？例：雪莉桶2、天堂92 2'},
     {n:'盒裝濾掛',u:'盒',d:3,st:1,spec:'哪款？例：瓜地馬拉、甜蜜蜜'},
@@ -777,7 +777,8 @@ function soSup(s){
 function keepScroll(fn){ const b=document.querySelector('#sheetContent .sbody'); const st=b?b.scrollTop:0; fn(); const b2=document.querySelector('#sheetContent .sbody'); if(b2) b2.scrollTop=st; }
 function soTap(n){ keepScroll(()=>{ const it=catItem(n); if(SO.lines[n]) SO.lines[n].q=+(SO.lines[n].q+it.st).toFixed(2); else SO.lines[n]={q:it.d,spec:''}; renderStoreOrder(); }); }
 function soStep(n,dir){ keepScroll(()=>{ const it=catItem(n), l=SO.lines[n]; const q=+(l.q+dir*it.st).toFixed(2); if(q<=0) delete SO.lines[n]; else l.q=q; renderStoreOrder(); }); }
-function soSet(n,v){ const q=parseFloat(v); keepScroll(()=>{ if(!(q>0)) delete SO.lines[n]; else SO.lines[n].q=q; renderStoreOrder(); }); }
+function soSet(n,v){ let q=parseFloat(v); if(q>0 && catItem(n).u==='鍋') q=Math.max(1,Math.round(q));   // 豆子只能整數鍋
+  keepScroll(()=>{ if(!(q>0)) delete SO.lines[n]; else SO.lines[n].q=q; renderStoreOrder(); }); }
 function soDel(n){ keepScroll(()=>{ delete SO.lines[n]; renderStoreOrder(); }); }
 function storeLinesText(){
   return Object.keys(SO.lines).map(n=>{ const it=catItem(n), l=SO.lines[n];
