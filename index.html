@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- 每次改版可換 data-build（裝了 sw.js 後其實不改也會自動更新；此值供版本標籤／備援用） -->
-<html lang="zh-Hant" data-build="2026-12-04-1">
+<html lang="zh-Hant" data-build="2026-12-04-2">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -190,6 +190,25 @@ input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
 .step input{width:52px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px;font-family:var(--num);font-size:15px;font-weight:600}
 .step .u{font-size:12.5px;color:var(--ink-soft);min-width:22px}
 .prow .x{color:var(--ink-soft);font-size:18px;padding:0 2px}
+/* ---- 烘豆紀錄 ---- */
+.roast{background:var(--card);border-radius:16px;padding:13px 15px;margin-bottom:10px;box-shadow:var(--shadow)}
+.roast .r1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.roast .r1 .d{font-family:var(--num);font-size:13px;color:var(--ink-soft)}
+.roast .r1 .bn{font-size:16.5px;font-weight:600}
+.roast .lvl{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--roast-soft);color:var(--roast)}
+.roast .r2{margin-top:6px;font-size:13px;color:var(--ink-soft);font-family:var(--num)}
+.roast .r2 b{color:var(--ink)}
+.roast .al{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px}
+.roast .al span{font-size:12px;background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.roast .al span.warn{background:var(--amber-soft);border-color:transparent;color:var(--amber)}
+.alrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.alrow label{flex:0 0 92px;font-size:13.5px;font-weight:600}
+.alrow input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+.alrow .u{font-size:12.5px;color:var(--ink-soft)}
+.calc{font-size:13px;color:var(--ink-soft);margin:-6px 0 14px;font-family:var(--num)}
+.calc b{color:var(--ink)}
+.cchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cchips button{font-size:13px;padding:6px 10px;border-radius:18px;border:1px solid var(--line);background:var(--card)}
 .mrow{background:var(--card);border-radius:13px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:9px}
 .mrow .mn{font-size:15px;font-weight:600;margin-bottom:9px}
 .mrow .mgrid{display:flex;gap:8px}
@@ -210,8 +229,8 @@ input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
     </button>
   </div>
   <div class="scroll" id="scroll"></div>
-  <button class="fab" id="fab" onclick="openNew()">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>新增訂單
+  <button class="fab" id="fab" onclick="fabClick()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg><span id="fabLabel">新增訂單</span>
   </button>
   <div class="batchbar" id="batchbar"></div>
   <div class="tabbar">
@@ -226,6 +245,10 @@ input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
     <button class="tab" data-tab="ship" onclick="go('ship')">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>
       <span class="lb">送貨</span>
+    </button>
+    <button class="tab" data-tab="roast" onclick="go('roast')">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21c-4.4 0-7-3.6-7-8 0-5 4-9 7-10 3 1 7 5 7 10 0 4.4-2.6 8-7 8z"/><path d="M12 3c-1.5 3-1.5 6 0 9s1.5 6 0 9"/></svg>
+      <span class="lb">烘豆</span>
     </button>
   </div>
 </div>
@@ -260,14 +283,14 @@ async function commit(action,payload){
   else { await DB.save('mkstate',S); }
 }
 function uid(p){ return (p||'o')+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function ensure(st){ st.orders=st.orders||[]; st.items=st.items||{}; st.pdet=st.pdet||{}; st.sdet=st.sdet||{}; st.mship=st.mship||{}; return st; }
+function ensure(st){ st.orders=st.orders||[]; st.items=st.items||{}; st.pdet=st.pdet||{}; st.sdet=st.sdet||{}; st.mship=st.mship||{}; st.roasts=st.roasts||[]; st.beans=st.beans||[]; return st; }
 
 /* 預設清單（可自由輸入新值） */
 const LOCS=['新竹','林口'];
 const ROUTES=['新竹-林口','林口-新竹'];
 
 /* ---------- 狀態 ---------- */
-let S = { orders:[], items:{}, pdet:{}, sdet:{}, mship:{} };
+let S = { orders:[], items:{}, pdet:{}, sdet:{}, mship:{}, roasts:[], beans:[] };
 let TAB='orders';
 
 /* ---------- 種子資料（來自你的表）---------- */
@@ -441,11 +464,12 @@ function buildShipping(){
    畫面
    ========================================================================= */
 const $=id=>document.getElementById(id);
-function render(){ ({orders:renderOrders,prod:renderProd,ship:renderShip}[TAB])(); }
+function render(){ ({orders:renderOrders,prod:renderProd,ship:renderShip,roast:renderRoasts}[TAB])(); }
 function go(tab){
   TAB=tab; SEL=null;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab));
-  $('fab').style.display = tab==='orders'?'flex':'none';
+  $('fab').style.display = (tab==='orders'||tab==='roast')?'flex':'none';
+  $('fabLabel').textContent = tab==='roast'?'新增烘豆':'新增訂單';
   $('scroll').scrollTop=0;
   render();
   updateBatchBar();
@@ -632,7 +656,7 @@ function emptyGen(label){ return `<div class="empty"><div class="big">目前沒�
 let EDIT=null;
 function openOrder(id){
   EDIT = id ? Object.assign({},S.orders.find(o=>o.id===id)) : {id:null,status:'待處理',customer:'',name:'',qty:'',prod:'',ship:'',logi:'',note:'',ploc:'',route:'',done:false};
-  const custs=[...new Set(S.orders.map(o=>o.customer).filter(Boolean))];
+  const custs=[...wsCustomers(),...STORES.filter(x=>!wsCustomers().includes(x))];
   const names=Object.keys(S.items);
   const e=EDIT;
   // 排程欄位只在「編輯」時出現；新增訂單只登記基本資料，排程之後再填
@@ -661,7 +685,8 @@ function openOrder(id){
         ${['待處理','已排程','有庫存'].map(s=>`<button class="s-${s} ${e.status===s?'on':''}" onclick="pickStatus('${s}')">${s}</button>`).join('')}</div></div>
       <div class="field"><label>客戶</label>
         <input id="fCust" list="dl-cust" value="${esc(e.customer)}" placeholder="林口白光 / 新竹白光 / Walkin…">
-        <datalist id="dl-cust">${custs.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+        <datalist id="dl-cust">${custs.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+        ${id?'':custChips('fCust',false)}</div>
       <div class="field two">
         <div><label>品名</label><input id="fName" list="dl-name" value="${esc(e.name)}" placeholder="輸入品名">
           <datalist id="dl-name">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
@@ -710,10 +735,7 @@ const CATALOG={
     {n:'奶油乳酪',u:'袋',d:1,st:1,h:'1袋約8份'},
     {n:'黑糖燕麥片',u:'袋',d:1,st:1,h:'1袋約2–3盒'},
     {n:'南瓜濃湯',u:'份',d:5,st:1},
-    {n:'白飯盒／微波盒',u:'個',d:2,st:1},
-    {n:'手沖綠茶',u:'份',d:1,st:1},
-    {n:'有鹽奶油',u:'個',d:1,st:1},
-    {n:'司康',u:'個',d:10,st:5},
+    {n:'微波盒',u:'個',d:2,st:1},
   ],
   '烘豆室':[
     {n:'SOE 中焙（義式出杯豆）',u:'鍋',d:1,st:1,h:'1鍋＝生豆6000g≈熟豆5130g'},
@@ -793,6 +815,107 @@ function saveStoreOrder(){
     note:body.join('\n'),prod:'',ship:'',logi:'',ploc:'',route:'',done:false};
   S.orders.unshift(order); commit('saveOrder',{order});
   SO=null; closeSheet(); toast('已送出叫貨'); go('orders');
+}
+
+
+/* =========================================================================
+   烘豆紀錄：每鍋記 豆款／烘焙度／生豆投入／熟豆產出／用途分配（g）
+   存到 Google Sheet「烘豆紀錄」分頁（後端 action：saveRoast / deleteRoast）
+   豆款清單讀「生豆清單」分頁（豆款、每公斤成本未稅、備註）
+   ========================================================================= */
+const ROAST_LEVELS={'中焙':6000,'淺焙':5000};   // 預設一鍋生豆投入 g
+const ALLOC=[['lkCup','林口出杯'],['lkShelf','林口上架豆'],['hc','新竹'],['ws','批發'],['other','其他／庫存']];
+function fabClick(){ TAB==='roast' ? openRoast() : openNew(); }
+function beanCost(name){ const b=(S.beans||[]).find(x=>x.name===name); return b&&+b.cost>0?+b.cost:null; }
+function allocSum(r){ return ALLOC.reduce((t,[k])=>t+(+r[k]||0),0); }
+function renderRoasts(){
+  const list=[...(S.roasts||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.created||'').localeCompare(String(a.created||'')));
+  let html=`<div class="section-hint">每烘一鍋記一筆：生豆投入、熟豆產出、分給誰。成本會依豆款的每公斤成本自動算。</div>`;
+  if(!list.length) html+=`<div class="empty"><div class="big">還沒有烘豆紀錄</div><div class="sm">按右下角「新增烘豆」開始。</div></div>`;
+  html+=list.map(r=>{
+    const loss=(+r.green>0&&+r.roasted>0)?((1-r.roasted/r.green)*100).toFixed(1)+'%':'—';
+    const c=beanCost(r.bean); const cost=c&&+r.green?Math.round(r.green/1000*c):null;
+    const left=(+r.roasted||0)-allocSum(r);
+    const al=ALLOC.filter(([k])=>+r[k]>0).map(([k,l])=>`<span>${l} ${r[k]}g${k==='ws'&&r.wsNote?'（'+esc(r.wsNote)+'）':''}</span>`).join('')
+      +(left>0&&+r.roasted?`<span class="warn">未分配 ${left}g</span>`:'')+(left<0?`<span class="warn">分配超過 ${Math.abs(left)}g</span>`:'');
+    return `<div class="roast" onclick="openRoast('${r.id}')"><div class="r1"><span class="d">${isDate(r.date)?md(r.date):''}</span><span class="bn">${esc(r.bean||'（未填豆款）')}</span><span class="lvl">${esc(r.level||'')}</span></div>
+      <div class="r2">生豆 <b>${r.green||'—'}</b>g → 熟豆 <b>${r.roasted||'—'}</b>g・失重 <b>${loss}</b>${cost!=null?`・生豆成本 <b>$${cost.toLocaleString()}</b>`:''}</div>
+      ${al?`<div class="al">${al}</div>`:''}${r.note?`<div class="r2">${esc(r.note)}</div>`:''}</div>`;
+  }).join('');
+  $('scroll').innerHTML=html;
+}
+let RE=null;
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function openRoast(id){
+  RE = id ? Object.assign({},S.roasts.find(r=>r.id===id)) : {id:null,date:todayStr(),bean:'',level:'中焙',green:6000,roasted:'',lkCup:'',lkShelf:'',hc:'',ws:'',wsNote:'',other:'',note:''};
+  const names=[...new Set([...(S.beans||[]).map(b=>b.name),...(S.roasts||[]).map(r=>r.bean)].filter(Boolean))];
+  const e=RE;
+  $('sheetContent').innerHTML=`
+    <div class="shead"><b>${id?'編輯烘豆':'新增烘豆'}</b>
+      ${id?`<button class="del" onclick="delRoast('${id}')">刪除</button>`:`<button class="del" style="color:var(--ink-soft)" onclick="closeSheet()">取消</button>`}</div>
+    <div class="sbody">
+      <div class="field"><label>日期</label><input id="rDate" type="date" value="${e.date||''}"></div>
+      <div class="field"><label>烘焙度</label><div class="seg" style="margin:0" id="rLvl">${Object.keys(ROAST_LEVELS).map(l=>`<button type="button" class="${e.level===l?'on':''}" onclick="pickLevel('${l}')">${l}</button>`).join('')}</div></div>
+      <div class="field"><label>豆款</label><input id="rBean" list="dl-bean" value="${esc(e.bean)}" placeholder="從生豆清單選，或直接輸入" oninput="roastCalc()">
+        <datalist id="dl-bean">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+      <div class="field two"><div><label>生豆投入 g</label><input id="rGreen" inputmode="numeric" value="${e.green??''}" oninput="roastCalc()"></div>
+        <div><label>熟豆產出 g</label><input id="rRoasted" inputmode="numeric" value="${e.roasted??''}" oninput="roastCalc()"></div></div>
+      <div class="calc" id="rCalc"></div>
+      <div class="divider">熟豆分給誰（g）</div>
+      ${ALLOC.map(([k,l])=>`<div class="alrow"><label>${l}</label><input id="rA_${k}" inputmode="numeric" value="${e[k]??''}" oninput="roastCalc()"><span class="u">g</span></div>
+        ${k==='ws'?`<div class="alrow"><label></label><input id="rWsNote" value="${esc(e.wsNote||'')}" placeholder="批發給誰？例：疍宅 5000、旧宅在 5000"></div><div class="alrow"><label></label><div style="flex:1;min-width:0">${custChips('rWsNote',true)}</div></div>`:''}`).join('')}
+      <div class="calc" id="rLeft"></div>
+      <div class="field"><label>備註</label><textarea id="rNote" placeholder="例：豆況、烘焙曲線">${esc(e.note||'')}</textarea></div>
+      <button class="save" onclick="saveRoast()">${id?'儲存變更':'新增紀錄'}</button>
+    </div>`;
+  showSheet(); roastCalc();
+}
+function pickLevel(l){
+  const g=$('rGreen'); if(!g.value || Object.values(ROAST_LEVELS).includes(+g.value)) g.value=ROAST_LEVELS[l];
+  RE.level=l; document.querySelectorAll('#rLvl button').forEach(b=>b.classList.toggle('on',b.textContent===l)); roastCalc();
+}
+function numv(id){ const v=parseFloat(($(id)||{}).value); return isNaN(v)?0:v; }
+function roastCalc(){
+  const g=numv('rGreen'), r=numv('rRoasted'), bean=($('rBean')||{}).value||'', c=beanCost(bean);
+  const t=[];
+  if(g&&r) t.push(`實際失重 <b>${((1-r/g)*100).toFixed(1)}%</b>`);
+  if(c&&g) t.push(`生豆成本 <b>$${Math.round(g/1000*c).toLocaleString()}</b>`);
+  if(c&&g&&r) t.push(`熟豆每公斤 <b>$${Math.round(g*c/r).toLocaleString()}</b>`);
+  if(!c&&bean) t.push('生豆清單還沒有這支豆的成本');
+  $('rCalc').innerHTML=t.join('・');
+  const sum=ALLOC.reduce((s2,[k])=>s2+numv('rA_'+k),0), left=r-sum;
+  $('rLeft').innerHTML=r?(left===0?'全部分配完 ✓':left>0?`還有 <b>${left}</b>g 未分配`:`分配超過 <b>${Math.abs(left)}</b>g`):'';
+}
+function saveRoast(){
+  const v=id=>{ const el=$(id); return el?String(el.value).trim():''; };
+  const n=id=>{ const x=v(id); return x===''?'':(isNaN(+x)?x:+x); };
+  const rec={date:v('rDate'),bean:v('rBean'),level:RE.level,green:n('rGreen'),roasted:n('rRoasted'),wsNote:v('rWsNote'),note:v('rNote')};
+  ALLOC.forEach(([k])=>{ rec[k]=n('rA_'+k); });
+  if(!rec.bean){ toast('請填豆款'); return; }
+  let r;
+  if(RE.id){ r=S.roasts.find(x=>x.id===RE.id); Object.assign(r,rec); }
+  else { r=Object.assign({id:uid('r'),created:nowStamp()},rec); S.roasts.unshift(r); }
+  commit('saveRoast',{roast:r}); closeSheet(); toast(RE.id?'已儲存':'已新增烘豆紀錄'); renderRoasts();
+}
+function delRoast(id){ S.roasts=S.roasts.filter(r=>r.id!==id); commit('deleteRoast',{id}); closeSheet(); toast('已刪除'); renderRoasts(); }
+
+
+/* ----- 批發客戶清單：依過去訂單出現次數排序（門市不算），可再手動輸入新客戶 ----- */
+const WS_SEED=['Walkin','檔案館','麗園','東湖','疍宅','旧宅在','丹鳳','眠豆腐'];
+function wsCustomers(){
+  const cnt={};
+  const add=(c,w)=>{ c=String(c||'').trim(); if(!c||/^(林口白光|新竹白光|備庫存)/.test(c)) return; cnt[c]=(cnt[c]||0)+w; };
+  S.orders.forEach(o=>add(o.customer,1));
+  WS_SEED.forEach(c=>add(c,0.5));
+  return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+}
+function custChips(target,append){
+  return `<div class="cchips">${wsCustomers().slice(0,12).map(c=>`<button type="button" onclick="pickCust('${target}','${esc(c).replace(/'/g,'&#39;')}',${append?1:0})">${esc(c)}</button>`).join('')}</div>`;
+}
+function pickCust(target,c,append){
+  const el=$(target); if(!el) return;
+  if(append){ el.value=(el.value.trim()?el.value.trim()+'、':'')+c+' '; } else { el.value=c; }
+  el.focus();
 }
 
 /* ----- 品項主檔 ----- */
