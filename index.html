@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- 每次改版可換 data-build（裝了 sw.js 後其實不改也會自動更新；此值供版本標籤／備援用） -->
-<html lang="zh-Hant" data-build="2026-11-22-2">
+<html lang="zh-Hant" data-build="2026-12-04-1">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -71,7 +71,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
 .tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;margin-left:5px;vertical-align:middle;letter-spacing:.02em}
 .tag.loc{background:var(--green-soft);color:var(--green)}
 .tag.rt{background:var(--teal-soft);color:var(--teal)}
-.order .note{margin-top:7px;font-size:12.5px;color:var(--amber);background:var(--amber-soft);padding:4px 9px;border-radius:7px;display:inline-block}
+.order .note{white-space:pre-line;margin-top:7px;font-size:12.5px;color:var(--amber);background:var(--amber-soft);padding:4px 9px;border-radius:7px;display:inline-block}
 .chip{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:20px;white-space:nowrap;letter-spacing:.03em}
 .chip.st-有庫存{background:var(--stock-soft);color:var(--stock)}
 .chip.st-已排程{background:var(--sched-soft);color:var(--sched)}
@@ -172,6 +172,24 @@ input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
 .save:active{transform:scale(.99)}
 .hintline{font-size:11.5px;color:var(--ink-soft);margin-top:6px}
 .divider{font-size:12px;font-weight:700;color:var(--ink-soft);letter-spacing:.05em;margin:4px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+/* ---- 門市叫貨（按鍵下單） ---- */
+.mgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pitem{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:58px;display:flex;flex-direction:column;justify-content:center}
+.pitem b{font-size:14.5px;font-weight:600;line-height:1.3}
+.pitem small{font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+.pitem.on{border-color:var(--green);background:var(--green-soft)}
+.pitem .badge{position:absolute;top:6px;right:8px;font-family:var(--num);font-weight:700;font-size:13px;color:var(--green)}
+.picked-list{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-bottom:14px}
+.prow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:none}
+.prow .pn{flex:1;min-width:0;font-size:14.5px;font-weight:600}
+.prow .pn small{display:block;font-weight:400;font-size:11.5px;color:var(--ink-soft)}
+.prow .pn input{margin-top:5px;width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;font-weight:400}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);font-size:18px;font-weight:600}
+.step input{width:52px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px;font-family:var(--num);font-size:15px;font-weight:600}
+.step .u{font-size:12.5px;color:var(--ink-soft);min-width:22px}
+.prow .x{color:var(--ink-soft);font-size:18px;padding:0 2px}
 .mrow{background:var(--card);border-radius:13px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:9px}
 .mrow .mn{font-size:15px;font-weight:600;margin-bottom:9px}
 .mrow .mgrid{display:flex;gap:8px}
@@ -192,7 +210,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
     </button>
   </div>
   <div class="scroll" id="scroll"></div>
-  <button class="fab" id="fab" onclick="openOrder()">
+  <button class="fab" id="fab" onclick="openNew()">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>新增訂單
   </button>
   <div class="batchbar" id="batchbar"></div>
@@ -516,7 +534,7 @@ function cardOrder(o){
   const picked = SEL && SEL.has(o.id);
   const click  = SEL ? `pickOrder('${o.id}')` : `openOrder('${o.id}')`;
   return `<div class="order ${o.done?'done':''} ${picked?'picked':''}" onclick="${click}">${SEL?`<span class="pick">✓</span>`:''}<div class="body">
-    <div class="line1"><span class="cust">${esc(o.customer)}</span><span class="name">${esc(o.name)}</span><span class="qty num">${qtyShow(o.qty)}<small>份</small></span></div>
+    <div class="line1"><span class="cust">${esc(o.customer)}</span><span class="name">${esc(o.name)}</span>${(o.qty==null&&/叫貨$/.test(o.name||''))?'':`<span class="qty num">${qtyShow(o.qty)}<small>份</small></span>`}</div>
     <div class="dates"><span>生產 ${pr}</span><span>送貨 ${sh}</span></div>
     ${o.note?`<div class="note">${esc(o.note)}</div>`:''}
     ${fmtStamp(o.created)?`<div class="created">下單 <b>${esc(fmtStamp(o.created))}</b></div>`:''}
@@ -637,6 +655,7 @@ function openOrder(id){
     <div class="shead"><b>${id?'編輯訂單':'新增訂單'}</b>
       ${id?`<button class="del" onclick="delOrder('${id}')">刪除</button>`:`<button class="del" style="color:var(--ink-soft)" onclick="closeSheet()">取消</button>`}</div>
     <div class="sbody">
+      ${id?'':modeSeg('general')}
       ${(id&&fmtStamp(e.created))?`<div class="createdline">下單時間 <b>${esc(fmtStamp(e.created,true))}</b></div>`:''}
       <div class="field"><label>狀態</label><div class="statuspick" id="fStatus">
         ${['待處理','已排程','有庫存'].map(s=>`<button class="s-${s} ${e.status===s?'on':''}" onclick="pickStatus('${s}')">${s}</button>`).join('')}</div></div>
@@ -670,6 +689,113 @@ function saveOrder(){
   commit('saveOrder',{order}); closeSheet(); toast(EDIT.id?'已儲存':'已新增訂單'); go('orders');
 }
 function delOrder(id){ S.orders=S.orders.filter(o=>o.id!==id); commit('deleteOrder',{id}); closeSheet(); toast('已刪除'); renderOrders(); }
+
+
+/* =========================================================================
+   門市叫貨（林口白光 向 央廚、烘豆室 叫貨）
+   點品項按鍵＋調數量；存成一般訂單（客戶＝店名、品名＝「央廚叫貨」或「烘豆室叫貨」），
+   明細一行一品項寫在備註，格式固定「• 品項 × 數量 單位（款式）」，記帳端可直接解析。
+   不需要改 Google Sheet 欄位或後端；商業客戶仍用「一般訂單」。
+   ========================================================================= */
+const STORES=['林口白光'];   // 新竹店夥伴直接上三樓拿貨，暫不走按鍵叫貨
+const CATALOG={
+  '央廚':[
+    {n:'水餃',u:'顆',d:30,st:10},
+    {n:'牛肉麵',u:'份',d:10,st:5},
+    {n:'雞湯',u:'袋',d:1,st:1,h:'1袋約9份'},
+    {n:'粥',u:'袋',d:1,st:1,h:'1袋約8份'},
+    {n:'粥用油蔥',u:'盒',d:2,st:1},
+    {n:'咖哩醬',u:'袋',d:1,st:1,h:'1袋約20份'},
+    {n:'布丁',u:'個',d:15,st:5},
+    {n:'奶油乳酪',u:'份',d:15,st:5},
+    {n:'黑糖燕麥片',u:'袋',d:1,st:1},
+    {n:'南瓜濃湯',u:'份',d:5,st:1},
+    {n:'白飯盒／微波盒',u:'個',d:2,st:1},
+    {n:'手沖綠茶',u:'份',d:1,st:1},
+    {n:'有鹽奶油',u:'個',d:1,st:1},
+    {n:'司康',u:'個',d:10,st:5},
+  ],
+  '烘豆室':[
+    {n:'義式出杯豆 中焙',u:'鍋',d:1,st:1,h:'1鍋＝生豆6000g≈熟豆5130g'},
+    {n:'義式出杯豆 淺焙',u:'鍋',d:1,st:1,h:'1鍋＝生豆5000g≈熟豆4360g'},
+    {n:'義式出杯豆 曙光',u:'鍋',d:1,st:1,h:'1鍋＝生豆5000g≈熟豆4360g'},
+    {n:'上架豆 中焙',u:'包',d:6,st:1},
+    {n:'上架豆 淺焙',u:'包',d:3,st:1,spec:'哪幾款？例：雪莉桶2、天堂92 2'},
+    {n:'盒裝濾掛',u:'盒',d:3,st:1,spec:'哪款？例：瓜地馬拉、甜蜜蜜'},
+    {n:'浸泡包',u:'包',d:6,st:1},
+    {n:'拉花練習豆（商用瓜地）',u:'鍋',d:1,st:1,h:'1鍋＝生豆6000g≈熟豆5130g'},
+    {n:'SOE 中焙',u:'kg',d:1.5,st:0.5},
+    {n:'SOE 淺焙',u:'kg',d:2,st:0.5},
+    {n:'客訂豆',u:'g',d:200,st:100,spec:'豆名／客人'},
+  ]
+};
+let SO=null;   // 門市叫貨暫存
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function openNew(){ (lsGet('wl-newmode')==='general') ? openOrder() : openStoreOrder(); }
+function openStoreOrder(){
+  lsSet('wl-newmode','store');
+  if(!SO) SO={store:STORES[0],sup:'央廚',lines:{},other:'',note:''};
+  renderStoreOrder(); showSheet();
+}
+function modeSeg(cur){
+  return `<div class="seg" style="margin-bottom:16px">
+    <button class="${cur==='store'?'on':''}" onclick="openStoreOrder()">門市叫貨</button>
+    <button class="${cur==='general'?'on':''}" onclick="lsSet('wl-newmode','general');openOrder()">一般訂單（批發客戶）</button></div>`;
+}
+function catItem(n){ return CATALOG[SO.sup].find(i=>i.n===n); }
+function renderStoreOrder(){
+  const cat=CATALOG[SO.sup];
+  const grid=cat.map(it=>{ const l=SO.lines[it.n];
+    return `<button type="button" class="pitem ${l?'on':''}" onclick="soTap('${esc(it.n)}')">
+      ${l?`<span class="badge">${l.q}</span>`:''}<b>${esc(it.n)}</b><small>${esc(it.u)}${it.h?'・'+esc(it.h):''}</small></button>`; }).join('');
+  const picked=Object.keys(SO.lines);
+  const list=picked.length?`<div class="picked-list">${picked.map(n=>{ const it=catItem(n), l=SO.lines[n];
+    return `<div class="prow"><div class="pn">${esc(n)}${it.h?`<small>${esc(it.h)}</small>`:''}
+        ${it.spec?`<input placeholder="${esc(it.spec)}" value="${esc(l.spec||'')}" oninput="SO.lines['${esc(n)}'].spec=this.value">`:''}</div>
+      <div class="step"><button type="button" onclick="soStep('${esc(n)}',-1)">−</button>
+        <input inputmode="decimal" value="${l.q}" onchange="soSet('${esc(n)}',this.value)">
+        <span class="u">${esc(it.u)}</span><button type="button" onclick="soStep('${esc(n)}',1)">＋</button></div>
+      <button type="button" class="x" onclick="soDel('${esc(n)}')">✕</button></div>`; }).join('')}</div>`
+    :`<div class="hintline" style="margin:0 0 14px">點上面的品項加入，再用＋／−調數量。</div>`;
+  $('sheetContent').innerHTML=`
+    <div class="shead"><b>新增訂單</b><button class="del" style="color:var(--ink-soft)" onclick="closeSheet()">取消</button></div>
+    <div class="sbody">
+      ${modeSeg('store')}
+      ${STORES.length>1?`<div class="field"><label>叫貨門市</label><div class="seg" style="margin:0">${STORES.map(s=>`<button class="${SO.store===s?'on':''}" onclick="SO.store='${s}';lsSet('wl-store','${s}');renderStoreOrder()">${s}</button>`).join('')}</div></div>`:`<div class="hintline" style="margin:0 0 12px">叫貨門市：<b>${SO.store}</b></div>`}
+      <div class="field"><label>向誰叫貨</label><div class="seg" style="margin:0">${Object.keys(CATALOG).map(s=>`<button class="${SO.sup===s?'on':''}" onclick="soSup('${s}')">${s}</button>`).join('')}</div></div>
+      <div class="mgrid2">${grid}</div>
+      <div class="divider">已選品項</div>
+      ${list}
+      <div class="field"><label>其他（清單沒有的品項）</label><input id="soOther" value="${esc(SO.other)}" oninput="SO.other=this.value" placeholder="例：噴霧頭 1、紅酒杯 8"></div>
+      <div class="field"><label>備註</label><textarea id="soNote" oninput="SO.note=this.value" placeholder="例：週二冷凍車一起送">${esc(SO.note)}</textarea></div>
+      <button class="save" onclick="saveStoreOrder()">送出叫貨</button>
+    </div>`;
+}
+function soSup(s){
+  if(SO.sup===s) return;
+  if(Object.keys(SO.lines).length) toast('已清空原本選的品項');
+  SO.sup=s; SO.lines={}; renderStoreOrder();
+}
+function keepScroll(fn){ const b=document.querySelector('#sheetContent .sbody'); const st=b?b.scrollTop:0; fn(); const b2=document.querySelector('#sheetContent .sbody'); if(b2) b2.scrollTop=st; }
+function soTap(n){ keepScroll(()=>{ const it=catItem(n); if(SO.lines[n]) SO.lines[n].q=+(SO.lines[n].q+it.st).toFixed(2); else SO.lines[n]={q:it.d,spec:''}; renderStoreOrder(); }); }
+function soStep(n,dir){ keepScroll(()=>{ const it=catItem(n), l=SO.lines[n]; const q=+(l.q+dir*it.st).toFixed(2); if(q<=0) delete SO.lines[n]; else l.q=q; renderStoreOrder(); }); }
+function soSet(n,v){ const q=parseFloat(v); keepScroll(()=>{ if(!(q>0)) delete SO.lines[n]; else SO.lines[n].q=q; renderStoreOrder(); }); }
+function soDel(n){ keepScroll(()=>{ delete SO.lines[n]; renderStoreOrder(); }); }
+function storeLinesText(){
+  return Object.keys(SO.lines).map(n=>{ const it=catItem(n), l=SO.lines[n];
+    return `• ${n} × ${l.q} ${it.u}${l.spec&&l.spec.trim()?`（${l.spec.trim()}）`:''}`; });
+}
+function saveStoreOrder(){
+  const lines=storeLinesText();
+  const other=(SO.other||'').trim(), note=(SO.note||'').trim();
+  if(!lines.length && !other){ toast('請至少選一個品項'); return; }
+  const body=[...lines]; if(other) body.push('• 其他：'+other); if(note) body.push('備註：'+note);
+  const order={id:uid('o'),created:nowStamp(),status:'待處理',customer:SO.store,name:SO.sup+'叫貨',qty:null,
+    note:body.join('\n'),prod:'',ship:'',logi:'',ploc:'',route:'',done:false};
+  S.orders.unshift(order); commit('saveOrder',{order});
+  SO=null; closeSheet(); toast('已送出叫貨'); go('orders');
+}
 
 /* ----- 品項主檔 ----- */
 function openItems(){
